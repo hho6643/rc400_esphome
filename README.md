@@ -31,19 +31,17 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 
 # What's been used
 * Heat & Glo I35 Natural Gas Insert 
-* XIAO ESP32S3 & Wio-SX1262 Kit with 3D case from Seeed Studio (SKU 113110064) -> send & receive transmissions with the fireplace 
 * Nooelec RTL-SDR v5 Bundle - NESDR Smart HF/VHF/UHF (100kHz-1.75GHz) Software Defined Radio -> sniffing transmissions between the RC400 & fireplace
 * SDRangel -> traffic sniffing & capturing
+* XIAO ESP32S3 & Wio-SX1262 Kit with 3D case from Seeed Studio (SKU 113110064) -> send & receive transmissions with the fireplace 
+* ESPHome Device Builder -> configuring & flashing the ESP32 with the send & receive control software
 * ChatGPT -> Figuring out the messages from the remote, most of the coding
-
-# What is needed
-Almost certainly, this won't work exactly as is for another fireplace/remote combo.  The manuals say the remote needs to pair with the fireplace, and that the pairing is unique.  That's also the case with the RC300 remotes.  For those remotes, having a couple examples of different remotes routine transmissions made it possible to figure out the algorithm by which the remote pairing is unique.  Since I only have the 1 fireplace & 1 remote, I can't do that.  
-
-It is *possible* that the only thing needed for the pairing is a channel match & learning the addresses used by the remote & the fireplace during broadcasts.  There is a "seek" diagnostic function that, with luck, will find those values for you.  You'll need to update the YAML variables with what it finds, rebuild in ESPHome Device Builder, and see if everything works.  Let me know!
 
 ## 🔍 Seek Mode — Discover Your Fireplace's RF Settings
 
-The RC400 integration includes a **experimental** **Seek Mode** that automatically scans for your fireplace's RF frequency and discovers the unique addresses used by your fireplace and its paired RC400 remote.  This depends on the same sync word being used for all fireplace & remote transmissions, and the only thing changing between fireplace & remote pairings are the individual addresses of both devices.  
+The manual says that the fireplace and remote have a unique pairing, so that only 1 remote will work with 1 fireplace at a time.  We think (at least 2 of us think) we figured out how the pairing works - the fireplace & remote agree on a broadcast channel, and then agree on send and receive addresses.  
+
+That being the case, this RC400 integration includes a **experimental** **Seek Mode** that automatically scans for your fireplace's RF frequency and discovers the unique addresses used by your fireplace and its paired RC400 remote.  
 
 This makes it possible to configure the integration for your own fireplace without manually capturing or decoding RF transmissions.
 
