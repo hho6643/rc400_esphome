@@ -65,12 +65,33 @@ sx126x:
             // Never update normal fireplace state while the receiver is scanning.
             if (id(rc400_seek_active)) {
               if (!rc400::valid_packet(x)) return;
+              id(rc400_seek_packet_count)++;
+              id(rc400_seek_packets).publish_state(id(rc400_seek_packet_count));
               const int ch = id(rc400_seek_channel);
               char addr[12], dest[12];
               snprintf(addr, sizeof(addr), "%02X %02X %02X %02X",
                        x[1], x[2], x[3], x[4]);
               snprintf(dest, sizeof(dest), "%02X %02X %02X %02X",
                        x[5], x[6], x[7], x[8]);
+              if (id(rc400_seek_phase) == 3) {
+                if (x[9] == 0x9A && x[10] == 0x0E &&
+                    x[5] == 0xFF && x[6] == 0xFF &&
+                    x[7] == 0xFF && x[8] == 0xFF) {
+                  id(rc400_seek_fireplace_address).publish_state(addr);
+                  ESP_LOGI("rc400_seek", "Manual fireplace: channel %d, %s, RSSI %.1f",
+                           ch, addr, rssi);
+                } else if ((x[9] == 0x26 && x[10] == 0x0A) ||
+                           (x[0] == 0x03 && x[10] == 0x05 &&
+                            (x[9] == 0x09 || x[9] == 0x0A ||
+                             x[9] == 0x10 || x[9] == 0x22 ||
+                             x[9] == 0x25))) {
+                  id(rc400_seek_remote_address).publish_state(addr);
+                  id(rc400_seek_remote_destination).publish_state(dest);
+                  ESP_LOGI("rc400_seek", "Manual remote: channel %d, %s -> %s, RSSI %.1f",
+                           ch, addr, dest, rssi);
+                }
+                return;
+              }
               if (x[9] == 0x9A && x[10] == 0x0E &&
                   x[5] == 0xFF && x[6] == 0xFF &&
                   x[7] == 0xFF && x[8] == 0xFF) {
@@ -89,6 +110,7 @@ sx126x:
                   if (id(rc400_seek_remote_dest_hex) != id(rc400_seek_fireplace_hex)) {
                     id(rc400_seek_remote_addr).clear();
                     id(rc400_seek_remote_address).publish_state("Not discovered");
+                    id(rc400_seek_remote_destination).publish_state("Not discovered");
                   }
                   id(rc400_seek_fireplace_address).publish_state(addr);
                   id(rc400_seek_channel_sensor).publish_state(ch);
@@ -113,6 +135,7 @@ sx126x:
                   id(rc400_seek_remote_addr) = addr;
                   id(rc400_seek_remote_dest_hex) = remote_dest;
                   id(rc400_seek_remote_address).publish_state(addr);
+                  id(rc400_seek_remote_destination).publish_state(dest);
                   if (id(rc400_seek_phase) == 2) {
                     id(rc400_seek_active) = false;
                     id(rc400_seek_phase) = 0;
@@ -275,7 +298,12 @@ switch:
           value: 0
 
 globals:
-  # 0 = idle, 1 = frequency sweep, 2 = remote discovery
+  - id: rc400_seek_packet_count
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
+  # 0 = idle, 1 = frequency sweep, 2 = remote discovery, 3 = manual listening
   - id: rc400_seek_phase
     type: int
     restore_value: no
@@ -384,6 +412,9 @@ button:
             - lambda: |-
                 id(rc400_seek_active) = true;
                 id(rc400_seek_phase) = 1;
+                id(rc400_seek_packet_count) = 0;
+                id(rc400_seek_packets).publish_state(0);
+                id(rc400_seek_remote_destination).publish_state("Not discovered");
                 id(rc400_seek_channel) = 1;
                 id(rc400_seek_channel_started) = millis();
                 id(rc400_seek_best_channel) = 0;
@@ -398,6 +429,11 @@ button:
                 id(rc400_seek_remote_address).publish_state("Not discovered");
                 id(rc400_seek_channel_sensor).publish_state(NAN);
                 id(rc400_seek_frequency_sensor).publish_state(NAN);
+                if (id(rc400_seek_mode).current_option() == "Manual") {
+                  id(rc400_seek_phase) = 3;
+                  id(rc400_manual_seek_tune).execute();
+                  return;
+                }
                 id(sx126x_1)->set_frequency(912200000UL);
                 id(sx126x_1)->configure();
                 id(sx126x_1)->set_mode_rx();
@@ -445,6 +481,63 @@ button:
 
 
 select:
+  - platform: template
+    name: "RC400 Seek Mode"
+    id: rc400_seek_mode
+    entity_category: diagnostic
+    optimistic: true
+    restore_value: true
+    initial_option: "Automatic"
+    options:
+      - "Automatic"
+      - "Manual"
+
+  - platform: template
+    name: "RC400 Manual Seek Channel"
+    id: rc400_manual_seek_channel
+    entity_category: diagnostic
+    optimistic: true
+    restore_value: true
+    initial_option: "06 - 913.2 MHz"
+    options:
+      - "01 - 912.2 MHz"
+      - "02 - 912.4 MHz"
+      - "03 - 912.6 MHz"
+      - "04 - 912.8 MHz"
+      - "05 - 913.0 MHz"
+      - "06 - 913.2 MHz"
+      - "07 - 913.4 MHz"
+      - "08 - 913.6 MHz"
+      - "09 - 913.8 MHz"
+      - "10 - 914.0 MHz"
+      - "11 - 914.2 MHz"
+      - "12 - 914.4 MHz"
+      - "13 - 914.6 MHz"
+      - "14 - 914.8 MHz"
+      - "15 - 915.0 MHz"
+      - "16 - 915.2 MHz"
+      - "17 - 915.4 MHz"
+      - "18 - 915.6 MHz"
+      - "19 - 915.8 MHz"
+      - "20 - 916.0 MHz"
+      - "21 - 916.2 MHz"
+      - "22 - 916.4 MHz"
+      - "23 - 916.6 MHz"
+      - "24 - 916.8 MHz"
+      - "25 - 917.0 MHz"
+      - "26 - 917.2 MHz"
+      - "27 - 917.4 MHz"
+      - "28 - 917.6 MHz"
+      - "29 - 917.8 MHz"
+      - "30 - 918.0 MHz"
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return id(rc400_seek_active) && id(rc400_seek_phase) == 3;'
+            then:
+              - script.execute: rc400_manual_seek_tune
+
   - platform: template
     name: "Temperature Source"
     id: rc400_temperature_source
@@ -573,6 +666,13 @@ number:
 
 sensor:
   - platform: template
+    name: "RC400 Seek Packets Received"
+    id: rc400_seek_packets
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: never
+
+  - platform: template
     name: "RC400 Seek Channel"
     id: rc400_seek_channel_sensor
     entity_category: diagnostic
@@ -662,6 +762,11 @@ sensor:
 
 
 text_sensor:
+  - platform: template
+    name: "RC400 Seek Remote Destination"
+    id: rc400_seek_remote_destination
+    entity_category: diagnostic
+
   - platform: template
     name: "RC400 Seek Status"
     id: rc400_seek_status
@@ -788,6 +893,31 @@ climate:
 
 
 script:
+  - id: rc400_manual_seek_tune
+    mode: restart
+    then:
+      - lambda: |-
+          if (!id(rc400_seek_active) || id(rc400_seek_phase) != 3) return;
+          const int ch = atoi(id(rc400_manual_seek_channel).current_option().c_str());
+          if (ch < 1 || ch > 30) return;
+          const uint32_t freq = 912000000UL + 200000UL * ch;
+          id(rc400_seek_channel) = ch;
+          id(rc400_seek_packet_count) = 0;
+          id(rc400_seek_packets).publish_state(0);
+          id(rc400_seek_fireplace_address).publish_state("Not discovered");
+          id(rc400_seek_remote_address).publish_state("Not discovered");
+          id(rc400_seek_remote_destination).publish_state("Not discovered");
+          id(sx126x_1)->set_frequency(freq);
+          id(sx126x_1)->configure();
+          id(sx126x_1)->set_mode_rx();
+          id(rc400_seek_channel_sensor).publish_state(ch);
+          id(rc400_seek_frequency_sensor).publish_state(freq / 1000000.0f);
+          char status[64];
+          snprintf(status, sizeof(status), "Manual listening: channel %d (%.1f MHz)",
+                   ch, freq / 1000000.0f);
+          id(rc400_seek_status).publish_state(status);
+          ESP_LOGI("rc400_seek", "%s", status);
+
   - id: rc400_send_command
     mode: queued
     parameters:
@@ -887,7 +1017,7 @@ interval:
   - interval: 100ms
     then:
       - lambda: |-
-          if (!id(rc400_seek_active)) return;
+          if (!id(rc400_seek_active) || id(rc400_seek_phase) == 3) return;
           const uint32_t elapsed = (uint32_t)(millis() - id(rc400_seek_channel_started));
           if (id(rc400_seek_phase) == 2) {
             if (elapsed < 60000U) return;
