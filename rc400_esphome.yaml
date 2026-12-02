@@ -399,7 +399,7 @@ time:
 
 button:
   - platform: template
-    name: "RC400 Start Seek"
+    name: "Address Seek Start"
     id: rc400_seek_button
     icon: mdi:radar
     entity_category: diagnostic
@@ -440,7 +440,7 @@ button:
                 ESP_LOGI("rc400_seek", "Seek started: channels 1-30, 5 seconds/channel");
 
   - platform: template
-    name: "RC400 Stop Seek"
+    name: "Address Seek Stop"
     id: rc400_seek_stop_button
     icon: mdi:stop
     entity_category: diagnostic
@@ -482,7 +482,7 @@ button:
 
 select:
   - platform: template
-    name: "RC400 Seek Mode"
+    name: "Address Seek Mode"
     id: rc400_seek_mode
     entity_category: diagnostic
     optimistic: true
@@ -493,7 +493,7 @@ select:
       - "Manual"
 
   - platform: template
-    name: "RC400 Manual Seek Channel"
+    name: "Address Seek Manual Channel"
     id: rc400_manual_seek_channel
     entity_category: diagnostic
     optimistic: true
@@ -768,7 +768,7 @@ text_sensor:
     entity_category: diagnostic
 
   - platform: template
-    name: "RC400 Seek Status"
+    name: "Address Seek Status"
     id: rc400_seek_status
     entity_category: diagnostic
 
