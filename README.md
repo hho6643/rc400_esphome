@@ -39,82 +39,65 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 
 ## 🔍 Seek Mode — Discover Your Fireplace's RF Settings
 
-The manual says that the fireplace and remote have a unique pairing, so that only 1 remote will work with 1 fireplace at a time.  We think (at least 2 of us think) we figured out how the pairing works - the fireplace & remote agree on a broadcast channel, and then agree on send and receive addresses.  
+The fireplace and remote use a unique pairing. Testing on two independent fireplace/remote combinations has shown that configuring the correct RF channel, fireplace address, and remote address is sufficient for all supported send and receive commands to work without further code changes.
 
-That being the case, this RC400 integration includes a **experimental** **Seek Mode** that automatically scans for your fireplace's RF frequency and discovers the unique addresses used by your fireplace and its paired RC400 remote.  
-
-This makes it possible to configure the integration for your own fireplace without manually capturing or decoding RF transmissions.
+The integration includes an experimental **Address Seek** feature with two modes: **Automatic** and **Manual**. Neither requires manually capturing or decoding RF transmissions.
 
 ### What Seek Mode discovers
-
-Seek Mode identifies three settings needed for normal operation:
 
 | Setting | Description |
 |---|---|
 | **RF Frequency** | The radio frequency used by your fireplace |
-| **Fireplace Address** | The unique 4-byte address identifying your fireplace |
-| **Remote Address** | The unique 4-byte address of your paired RC400 remote |
+| **Fireplace Address** | The 4-byte address identifying your fireplace |
+| **Remote Address** | The 4-byte address of your paired RC400 remote |
 
-### How to use Seek Mode
+### Before starting
 
-**1. Power on your ESPHome device**
+Install the RC400 integration and connect the ESP32/SX1262 hardware to Home Assistant. You can use the initial configuration values; you do not need to know your fireplace's addresses beforehand.
 
-Install the RC400 integration and connect the ESP32/SX1262 hardware to Home Assistant.
+Open the RC400 device page in Home Assistant. Both seek modes are receive-only: the integration does not transmit RC400 commands, and normal fireplace monitoring and control are temporarily suspended. Use the physical remote if you need to operate the fireplace during discovery.
 
-Seek Mode can run using the initial configuration values. You do not need to know your fireplace's addresses beforehand.
+### Automatic Seek (recommended first)
 
-**2. Start the scan**
+1. Set **Address Seek Mode** to **Automatic**.
+2. Press **Address Seek Start**.
+3. Wait while the integration scans all 30 RF channels (912.2–918.0 MHz in 0.2 MHz steps). Each channel is monitored for approximately 5 seconds, so a complete sweep takes about 2½ minutes.
+4. If a fireplace is detected, the integration selects the channel with the strongest valid fireplace broadcast. If the matching remote has not already been discovered, **RC400 Address Seek Status** displays `Waiting for remote - press a button`.
+5. Press a button on your physical RC400 remote during the 60-second listening period. Choose a button appropriate for the current fireplace state.
+6. Review the discovered frequency and addresses.
 
-In Home Assistant, find the **RC400 Start Seek** button and press it.
+A successful scan ends with `Complete - remote found`. If the remote is not detected, the status is `Complete - remote not discovered`; the fireplace frequency and address may still have been discovered. If no fireplace is detected, try Manual Seek.
 
-The integration will begin scanning all 30 RF channels, from **912.2 MHz to 918.0 MHz**, listening for valid RC400 fireplace broadcasts.
+### Manual Seek
 
-Each channel is monitored for approximately 5 seconds, so a complete scan takes about **2½ minutes**.
+Manual Seek is useful if Automatic Seek fails, if multiple fireplaces are within radio range, or if you want to investigate a particular channel for longer than five seconds.
 
-During the scan:
+1. Set **Address Seek Mode** to **Manual**.
+2. Use the manual channel dropdown to select one of the 30 RF channels (for example, channel 6 is 913.2 MHz).
+3. Press **Address Seek Start**. The radio listens on the selected channel and the packet counter starts at zero.
+4. Watch **RC400 Seek Packets Received** and the discovered addresses. Press an appropriate button on the physical RC400 remote to generate a remote transmission.
+5. To investigate another channel, change the channel dropdown while Manual Seek is running. The radio retunes, clears the discovered addresses and packet count, and restarts the five-minute timeout.
+6. Press **Address Seek Stop** when finished, or allow the five-minute timeout to expire. Manual Seek continues listening even after both addresses have been discovered.
 
-- The radio operates in receive-only mode.
-- No RC400 commands are transmitted by the integration.
-- Normal fireplace monitoring and control are temporarily suspended.
-- The **RC400 Seek Status** entity displays the current progress.
+When Manual Seek times out, the status displays `Complete - manual seek timed out`. The discovered results remain visible. Stopping or completing either seek mode restores the configured operating frequency and normal operation. To switch between Automatic and Manual during a scan, stop the scan first and then start again.
 
-**3. Discover the remote address**
-
-Once the frequency scan finishes and a fireplace has been detected, the status changes to:
-
-`Waiting for remote - press a button`
-
-At this point, **press a button on your physical RC400 remote**.
-
-The integration listens on the discovered fireplace frequency and identifies remote transmissions addressed to that fireplace.
-
-You have approximately **60 seconds** to press a button.
-
-**4. Review the results**
-
-The discovered settings are available through these Home Assistant entities:
+### Review the results
 
 | Home Assistant entity | Information |
 |---|---|
-| RC400 Seek Status | Current scan progress or completion status |
-| RC400 Seek Channel | Discovered RF channel |
-| RC400 Seek Frequency | Discovered frequency in MHz |
-| RC400 Seek Fireplace Address | Discovered fireplace address |
-| RC400 Seek Remote Address | Discovered remote address |
+| RC400 Address Seek Status | Current progress or completion status |
+| RC400 Seek Channel | Selected manual channel or discovered automatic channel |
+| RC400 Seek Frequency | Corresponding frequency in MHz |
+| RC400 Seek Fireplace Address | Address discovered from a fireplace broadcast |
+| RC400 Seek Remote Address | Address discovered from a remote transmission |
+| RC400 Seek Remote Destination | Fireplace address targeted by the discovered remote |
+| RC400 Seek Packets Received | Number of valid packets received during discovery, including repeated transmissions |
 
-A successful scan ends with:
-
-`Complete - remote found`
-
-If no remote is detected within the waiting period, the scan ends with:
-
-`Complete - remote not discovered`
-
-The fireplace frequency and address may still have been discovered successfully.
+In Manual Seek, fireplace and remote addresses are reported independently. Verify that **RC400 Seek Remote Destination** matches **RC400 Seek Fireplace Address** before using the discovered pair. A nonzero packet count does not necessarily mean both addresses have been discovered. If multiple devices are present, the displayed manual results may change as new packets arrive.
 
 ### Configure the discovered settings
 
-Copy the discovered frequency and addresses into the `substitutions:` section of your ESPHome YAML configuration.
+Copy the discovered frequency and addresses into the `substitutions:` section of your local ESPHome YAML configuration. Seek Mode does not automatically change these settings.
 
 For example:
 
@@ -128,12 +111,9 @@ substitutions:
 **Important:** These values are examples from one fireplace installation. Replace them with the values discovered for your own equipment.
 
 - `rc400_frequency` uses ESPHome frequency notation, such as `913.2MHz`.
+- The addresses must contain exactly four hexadecimal bytes separated by spaces, for example `12 34 AB CD`.
 
-The addresses must contain exactly four hexadecimal bytes separated by spaces, for example `12 34 AB CD`.
-
-After updating the substitutions, **recompile and upload the ESPHome firmware**.
-
-The integration will then use your configured frequency and addresses for normal reception and command transmission.
+After updating the substitutions, **recompile and upload the ESPHome firmware**. The integration will then use your configured frequency and addresses for normal reception and command transmission.
 
 # File Layout
 
@@ -219,7 +199,7 @@ After restoring the original address, the fireplace responded normally.
 
 **Conclusion:** The fireplace checks at least some portion of the remote source address when deciding whether to accept commands.
 
-This supports the hypothesis that device addresses participate in the pairing mechanism. It does not yet prove that all four bytes are checked or that no additional pairing information is involved.  If we are very lucky, the fireplace source & destination may be the *only* thing that makes the pairing 'unique', and therefore very easy to capture & replicate for new fireplace/remote combos.  We need someone else to test & confirm this.
+A second independent installation successfully used the same implementation with a different RF channel, fireplace address, and remote address. All supported send and receive commands worked without further modification. This supports the conclusion that these three settings are sufficient for the two tested installations, although it does not establish the complete pairing mechanism for every RC400 system.
 
 ---
 
@@ -467,6 +447,7 @@ This checksum detects many transmission errors, but it is **not a cryptographic 
 - Changing the tested remote's final source-address byte causes the fireplace to ignore commands.
 - Restoring the correct address restores command operation.
 - The known command encodings can control the fireplace.
+- Two independent installations work with different RF channels and device addresses using the same implementation.
 - Temperature reports use message identifier `26`.
 - Fireplace status broadcasts use message identifier `9A` and subtype `0E`.
 - The documented checksum algorithm works with the observed packets.
