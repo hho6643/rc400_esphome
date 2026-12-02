@@ -1024,7 +1024,7 @@ interval:
 
           // Manual Seek: five-minute timeout per channel.
           if (id(rc400_seek_phase) == 3) {
-            if (elapsed < 300000U) return;
+            if (elapsed < 30000U) return;
 
             id(rc400_seek_active) = false;
             id(rc400_seek_phase) = 0;
