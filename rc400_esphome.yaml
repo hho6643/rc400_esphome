@@ -768,7 +768,7 @@ text_sensor:
     entity_category: diagnostic
 
   - platform: template
-    name: "Address Seek Status"
+    name: "RC400 Address Seek Status"
     id: rc400_seek_status
     entity_category: diagnostic
 
