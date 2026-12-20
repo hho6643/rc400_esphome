@@ -39,7 +39,7 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 
 ## 🔍 Seek Mode — Discover Your Fireplace's RF Settings
 
-The fireplace and remote use a unique pairing. Testing on two independent fireplace/remote combinations has shown that configuring the correct RF channel, fireplace address, and remote address is sufficient for all supported send and receive commands to work without further code changes.
+The fireplace and remote use a unique pairing. Testing on three independent fireplace/remote combinations has shown that configuring the correct RF channel, fireplace address, and remote address is sufficient for all supported send and receive commands to work without further code changes.
 
 The integration includes an experimental **Address Seek** feature with two modes: **Automatic** and **Manual**. Neither requires manually capturing or decoding RF transmissions.
 
@@ -199,7 +199,7 @@ After restoring the original address, the fireplace responded normally.
 
 **Conclusion:** The fireplace checks at least some portion of the remote source address when deciding whether to accept commands.
 
-A second independent installation successfully used the same implementation with a different RF channel, fireplace address, and remote address. All supported send and receive commands worked without further modification. This supports the conclusion that these three settings are sufficient for the two tested installations, although it does not establish the complete pairing mechanism for every RC400 system.
+At least two other independant installations successfully used the same implementation with a different RF channel, fireplace address, and remote address. All supported send and receive commands worked without further modification. This supports the conclusion that these three settings are sufficient for automated control, although it does not establish the complete pairing mechanism for every RC400 system.
 
 ---
 
@@ -439,7 +439,7 @@ This checksum detects many transmission errors, but it is **not a cryptographic 
 
 ### Supported by testing and packet analysis
 
-- RC400 communications can be received using 2-FSK near 913.2 MHz.
+- RC400 communications can be received using 2-FSK at approximately 915 MHz
 - The observed packet format uses 25-byte payloads.
 - The sync word is `2D D4`.
 - The payload terminator is `2A`.
@@ -447,7 +447,7 @@ This checksum detects many transmission errors, but it is **not a cryptographic 
 - Changing the tested remote's final source-address byte causes the fireplace to ignore commands.
 - Restoring the correct address restores command operation.
 - The known command encodings can control the fireplace.
-- Two independent installations work with different RF channels and device addresses using the same implementation.
+- Three independent installations work with different RF channels and device addresses using the same implementation.
 - Temperature reports use message identifier `26`.
 - Fireplace status broadcasts use message identifier `9A` and subtype `0E`.
 - The documented checksum algorithm works with the observed packets.
