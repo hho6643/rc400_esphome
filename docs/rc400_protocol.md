@@ -51,11 +51,11 @@ The packets appear to share a common structure.
 
 Two tested remote/fireplace pairs use:
 
-| Device | Address |
-|---|---|
-| RC400 remote | `00 00 A1 AF` or `00 00 39 1B` |
-| Fireplace | `15 57 FE BD` or `15 0F B0 9D` |
-| Broadcast destination | `FF FF FF FF` |
+| Device | Address - Fireplace 1| Address - Fireplace 2 |
+|---|---|---|
+| RC400 remote | `00 00 A1 AF` | `00 00 39 1B` |
+| Fireplace | `15 57 FE BD` | `15 0F B0 9D` |
+| Broadcast destination | `FF FF FF FF` | `FF FF FF FF` |
 
 These addresses are specific to the system used for development and should not be assumed to work with another installation.
 
