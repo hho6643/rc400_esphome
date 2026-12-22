@@ -42,9 +42,9 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 
 | Guide | Description |
 |---|---|
-| [🚀 Getting Started](docs/getting-started.md) | Complete step-by-step installation guide, including instructions for users new to ESPHome |
-| [🔍 Seek Mode](docs/seek-mode.md) | Discover your fireplace's RF frequency, fireplace address, and remote address |
-| [📡 RC400 Protocol](docs/rc400-protocol.md) | Technical documentation of the reverse-engineered RC400 wireless protocol |
+| [🚀 Getting Started](docs/getting_started.md) | Complete step-by-step installation guide, including instructions for users new to ESPHome |
+| [🔍 Seek Mode](docs/seek_mode.md) | Discover your fireplace's RF frequency, fireplace address, and remote address |
+| [📡 RC400 Protocol](docs/rc400_protocol.md) | Technical documentation of the reverse-engineered RC400 wireless protocol |
 | [⚙️ File Layout](docs/file_layout.md) | How the project files are laid out  |
 
 **New to ESPHome?** Start with the [Getting Started Guide](docs/getting-started.md).
