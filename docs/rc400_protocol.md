@@ -330,7 +330,6 @@ This checksum detects many transmission errors, but it is **not a cryptographic 
 
 ### Not yet established
 
-- Whether all RC400 systems use the same RF frequency and modulation settings.
 - Whether remote and fireplace addresses are globally unique.
 - How addresses are assigned or exchanged during pairing.
 - Whether additional pairing or authentication fields exist.
