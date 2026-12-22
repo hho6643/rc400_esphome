@@ -57,7 +57,7 @@ Two tested remote/fireplace pairs use:
 | Fireplace | `15 57 FE BD` | `15 0F B0 9D` |
 | Broadcast destination | `FF FF FF FF` | `FF FF FF FF` |
 
-These addresses are specific to the system used for development and should not be assumed to work with another installation.
+These addresses are specific to the tested systems and should not be assumed to work with another installation.
 
 ### Evidence of pairing-specific addressing
 
