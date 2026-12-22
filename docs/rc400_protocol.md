@@ -8,7 +8,7 @@ This section documents what we have learned about the IntelliFire RC400 wireless
 
 | Parameter | Observed value |
 |---|---|
-| Frequency |  913.2 MHz and 916.2 MHz both observed on difference fireplaces |
+| Frequency |  913.2 MHz and 916.2 MHz were observed on different fireplaces |
 | Modulation | 2-FSK |
 | Bitrate | 25,000 bps |
 | Frequency deviation | 50 kHz |
@@ -53,8 +53,8 @@ Two tested remote/fireplace pairs use:
 
 | Device | Address |
 |---|---|
-| RC400 remote | `00 00 A1 AF` or '00 00 39 1B' |
-| Fireplace | `15 57 FE BD` or '15 0F B0 9D' |
+| RC400 remote | `00 00 A1 AF` or `00 00 39 1B` |
+| Fireplace | `15 57 FE BD` or `15 0F B0 9D` |
 | Broadcast destination | `FF FF FF FF` |
 
 These addresses are specific to the system used for development and should not be assumed to work with another installation.
