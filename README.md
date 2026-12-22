@@ -4,7 +4,7 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 1. You want to use Home Assistant to control your fireplace
 2. You *do* have an IntelliFire fireplace or insert (e.g., Heat & Glo, Quadra-Fire, Majestic, etc.)
 4. You *do* have a RC400 remote (RF, 915 MHz nominal)
-3. You *don't* have a Intellifire WiFi unit 
+3. You *don't* have a IntelliFire WiFi unit 
 
 ## Why
 * The RC400 remote control is slow & clunky.
