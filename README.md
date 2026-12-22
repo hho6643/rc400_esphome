@@ -115,7 +115,7 @@ substitutions:
 
 After updating the substitutions, **recompile and upload the ESPHome firmware**. The integration will then use your configured frequency and addresses for normal reception and command transmission.
 
-# File Layout
+## File Layout
 
 - `rc400_esphome.yaml`: RC400 radio parameters, packet handler, sensors, controls, state machine, and automations. 
 - `rc400_protocol.h`, `rc400_state.h`: header files that handle transmission, state decoding, etc
