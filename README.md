@@ -6,7 +6,7 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 * I didn't want to pay $250 for the Intellifire WiFi controller
 * It seemed like a fun home automation projected.
 
-# What it does send
+# What it sends
 * Fireplace on / off
 * Flame level adjustment
 * Fan speed adjustment
@@ -15,7 +15,7 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 * Thermostat on / off  & temperature set point
 * Room temperature broadcast from something that isn't the RC400 - I'm using a SwitchBot BLE thermometer
 
-# What it does receive
+# What it receives
 * Current fireplace on / off status
 * Current Cold Climate Pilot light status
 * Current fan speed from fireplace 
@@ -132,7 +132,7 @@ This section documents what we have learned about the IntelliFire RC400 wireless
 
 | Parameter | Observed value |
 |---|---|
-| Frequency | Approximately 913.2 MHz |
+| Frequency |  913.2 MHz and 916.2 MHz both observed on difference fireplaces |
 | Modulation | 2-FSK |
 | Bitrate | 25,000 bps |
 | Frequency deviation | 50 kHz |
@@ -173,12 +173,12 @@ The packets appear to share a common structure.
 
 ### Device addressing
 
-Our tested remote/fireplace pair uses:
+Two tested remote/fireplace pairs use:
 
 | Device | Address |
 |---|---|
-| RC400 remote | `00 00 A1 AF` |
-| Fireplace | `15 57 FE BD` |
+| RC400 remote | `00 00 A1 AF` or '00 00 39 1B' |
+| Fireplace | `15 57 FE BD` or '15 0F B0 9D' |
 | Broadcast destination | `FF FF FF FF` |
 
 These addresses are specific to the system used for development and should not be assumed to work with another installation.
