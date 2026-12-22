@@ -54,7 +54,6 @@ RC400 Intellifire Fireplace remote control replacement through Home Assistant / 
 | [📡 RC400 Protocol](docs/rc400_protocol.md) | Technical documentation of the reverse-engineered RC400 wireless protocol |
 | [⚙️ File Layout](docs/file_layout.md) | How the project files are laid out  |
 
-**New to ESPHome?** Start with the [Getting Started Guide](docs/getting-started.md).
 
 
 
