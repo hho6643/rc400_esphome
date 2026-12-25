@@ -1,0 +1,30 @@
+# Board config for the Heltec WiFi LoRa 32 V3 (ESP32-S3 + SX1262, 863-928 MHz version).
+# Pins match variants/heltec_v3 in the Meshtastic firmware.
+# Attach the antenna before powering the board.
+
+esp32:
+  board: heltec_wifi_lora_32_V3
+  framework:
+    type: esp-idf
+
+# The USB socket goes through a CP2102 on UART0, not the ESP32-S3's native USB.
+logger:
+  hardware_uart: UART0
+
+spi:
+  - id: spi_1
+    clk_pin: GPIO9
+    miso_pin: GPIO11
+    mosi_pin: GPIO10
+
+sx126x:
+  - id: !extend sx126x_1
+    spi_id: spi_1
+    hw_version: sx1262
+    busy_pin: GPIO13
+    cs_pin: GPIO8
+    dio1_pin: GPIO14
+    rst_pin: GPIO12
+    rf_switch: true       # DIO2 drives the antenna switch
+    tcxo_voltage: 1_8V    # DIO3 powers the TCXO
+    tcxo_delay: 5ms
