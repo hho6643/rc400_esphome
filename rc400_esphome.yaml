@@ -250,24 +250,24 @@ sx126x:
                 id(rc400_fan_running).invalidate_state();
             }
 
-            if (x[14] <= 4) {
-              const char *fan_options[] = {
-                "Off", "Level 1", "Level 2", "Level 3", "Level 4"
-              };
-
-              rc400::publish_select_if_changed(id(rc400_fan_control),
-                                               fan_options[x[14]]);
+            // Copy the reported fan speed to the fan entity. After a request, allow
+            // 3 s for the fireplace to act before showing what it reports.
+            if (x[14] <= 4 &&
+                (id(rc400_fan_requested_ms) == 0 ||
+                 (uint32_t)(millis() - id(rc400_fan_requested_ms)) > 3000U)) {
+              id(rc400_fan_requested_ms) = 0;
+              auto *fan = id(rc400_fan_control);
+              const int shown = fan->state ? fan->speed : 0;
+              if (shown != x[14]) {
+                fan->state = x[14] > 0;
+                if (x[14] > 0) fan->speed = x[14];
+                fan->publish_state();
+              }
             }
 
-            if (x[12] >= 1 && x[12] <= 5) {
-              const char *flame_options[] = {
-                "Level 1", "Level 2", "Level 3",
-                "Level 4", "Level 5"
-              };
-
-              rc400::publish_select_if_changed(id(rc400_flame_control),
-                                               flame_options[x[12] - 1]);
-            }
+            // The last flame level stays on the slider while the fireplace is off.
+            if (x[12] >= 1 && x[12] <= 5)
+              rc400::publish_number_if_changed(id(rc400_flame_control), x[12]);
 
             ESP_LOGD("rc400",
                      "Broadcast: flame=%u fan=%u "
@@ -279,11 +279,51 @@ sx126x:
 # Home Assistant package configuration for the RC400 ESPHome integration.
 
 switch:  
+  # Main on/off control. The state always comes from the fireplace's own broadcasts.
+  # name: None makes it the device's main entity in Home Assistant.
+  - platform: template
+    name: None
+    id: rc400_power
+    icon: mdi:fireplace
+    optimistic: false
+    restore_mode: DISABLED # never transmit at boot
+    lambda: |-
+      if (!id(rc400_receiving).state || !id(rc400_fireplace_status).has_state())
+        return {};
+      return id(rc400_fireplace_status).state;
+
+    # Only light it when we can hear it and know that it is off.
+    turn_on_action:
+      - if:
+          condition:
+            lambda: |-
+              return id(rc400_receiving).state &&
+                     id(rc400_fireplace_status).has_state() &&
+                     !id(rc400_fireplace_status).state;
+          then:
+            - script.execute:
+                id: rc400_send_command
+                command: 0x0B
+                value: 1
+          else:
+            - logger.log:
+                level: WARN
+                format: "Not turning on: already on, or fireplace status unavailable"
+
+    # Off is always sent, even if we have lost the fireplace's broadcasts.
+    turn_off_action:
+      - script.execute:
+          id: rc400_send_command
+          command: 0x0B
+          value: 0
+
   - platform: template
     name: "Cold Climate Pilot Control"
     id: rc400_cold_climate_control
     icon: mdi:candle
     optimistic: false
+    # The default (ALWAYS_OFF) would run turn_off_action, and transmit, at every boot.
+    restore_mode: DISABLED
 
     turn_on_action:
       - script.execute:
@@ -350,6 +390,12 @@ globals:
     initial_value: '0'
 
   - id: rc400_last_broadcast_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
+  # When a fan speed was last requested, 0 = no request pending
+  - id: rc400_fan_requested_ms
     type: uint32_t
     restore_value: no
     initial_value: '0'
@@ -458,28 +504,6 @@ button:
                 id(rc400_seek_status).publish_state("Cancelled");
                 ESP_LOGI("rc400_seek", "Seek cancelled; restored configured frequency");
 
-  - platform: template
-    name: "Fireplace Power"
-    id: rc400_power_button
-    icon: mdi:power
-    on_press:
-      - if:
-          condition:
-            lambda: |-
-              return id(rc400_receiving).state &&
-                     id(rc400_fireplace_status).has_state();
-          then:
-            - script.execute:
-                id: rc400_send_command
-                command: 0x0B
-                value: !lambda |-
-                  return id(rc400_fireplace_status).state ? 0 : 1;
-          else:
-            - logger.log:
-                level: WARN
-                format: "Cannot toggle: fireplace status unavailable"
-
-
 select:
   - platform: template
     name: "Address Seek Mode"
@@ -565,49 +589,42 @@ select:
               id(rc400_room_temperature).publish_state(NAN);
             }
 
+fan:
   - platform: template
-    name: "Fan Speed Control"
+    name: "Fan"
     id: rc400_fan_control
     icon: mdi:fan
-    optimistic: false
-    options:
-      - "Off"
-      - "Level 1"
-      - "Level 2"
-      - "Level 3"
-      - "Level 4"
-
-    set_action:
+    speed_count: 4
+    restore_mode: NO_RESTORE
+    # Runs both for requests from Home Assistant and when on_packet copies the
+    # fireplace's state here. Only the first kind differs from the reported speed.
+    on_state:
       - if:
           condition:
-            binary_sensor.is_on: rc400_receiving
+            lambda: |-
+              const int wanted = id(rc400_fan_control).state ? id(rc400_fan_control).speed : 0;
+              return id(rc400_receiving).state && id(rc400_fan).has_state() &&
+                     std::isfinite(id(rc400_fan).state) &&
+                     (id(rc400_fan_requested_ms) != 0 || // e.g. on, then off again at once
+                      wanted != static_cast<int>(id(rc400_fan).state));
           then:
+            - lambda: 'id(rc400_fan_requested_ms) = millis();'
             - script.execute:
                 id: rc400_send_command
                 command: 0x10
                 value: !lambda |-
-                  if (x == "Off") return 0;
-                  if (x == "Level 1") return 1;
-                  if (x == "Level 2") return 2;
-                  if (x == "Level 3") return 3;
-                  if (x == "Level 4") return 4;
-                  return -1;
-          else:
-            - logger.log:
-                level: WARN
-                format: "Cannot set fan: fireplace broadcasts unavailable"
+                  return id(rc400_fan_control).state ? id(rc400_fan_control).speed : 0;
 
+number:
   - platform: template
-    name: "Flame Level Control"
+    name: "Flame"
     id: rc400_flame_control
     icon: mdi:fire
+    min_value: 1
+    max_value: 5
+    step: 1
+    mode: slider
     optimistic: false
-    options:
-      - "Level 1"
-      - "Level 2"
-      - "Level 3"
-      - "Level 4"
-      - "Level 5"
 
     set_action:
       - if:
@@ -620,19 +637,12 @@ select:
             - script.execute:
                 id: rc400_send_command
                 command: 0x0A
-                value: !lambda |-
-                  if (x == "Level 1") return 1;
-                  if (x == "Level 2") return 2;
-                  if (x == "Level 3") return 3;
-                  if (x == "Level 4") return 4;
-                  if (x == "Level 5") return 5;
-                  return -1;
+                value: !lambda 'return static_cast<int>(x);'
           else:
             - logger.log:
                 level: WARN
                 format: "Cannot set flame: fireplace is off or status unavailable"
 
-number:
   - platform: template
     name: "Fireplace Timer"
     id: rc400_timer_control
