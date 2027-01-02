@@ -603,7 +603,8 @@ number:
     max_value: 5
     step: 1
     mode: slider
-    vertical: true
+    with-markers: true
+    orientation: vertical
     optimistic: false
 
     set_action:
