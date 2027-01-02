@@ -603,6 +603,7 @@ number:
     max_value: 5
     step: 1
     mode: slider
+    vertical: true
     optimistic: false
 
     set_action:
