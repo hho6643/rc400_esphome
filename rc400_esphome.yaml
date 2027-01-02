@@ -602,10 +602,8 @@ number:
     min_value: 1
     max_value: 5
     step: 1
-    mode: slider
-    with-markers: true
-    orientation: vertical
-    optimistic: false
+    mode: box
+    optimistic: true
 
     set_action:
       - if:
