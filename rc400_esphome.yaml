@@ -259,16 +259,11 @@ sx126x:
                                                fan_options[x[14]]);
             }
 
+
+            // The last flame level stays on the slider while the fireplace is off.
             if (x[12] >= 1 && x[12] <= 5) {
-              const char *flame_options[] = {
-                "Level 1", "Level 2", "Level 3",
-                "Level 4", "Level 5"
-              };
-
-              rc400::publish_select_if_changed(id(rc400_flame_control),
-                                               flame_options[x[12] - 1]);
+              rc400::publish_number_if_changed(id(rc400_flame_control), x[12]);
             }
-
             ESP_LOGD("rc400",
                      "Broadcast: flame=%u fan=%u "
                      "setpoint=%uC cold=%u hot=%u "
@@ -284,6 +279,8 @@ switch:
     id: rc400_cold_climate_control
     icon: mdi:candle
     optimistic: false
+    # The default (ALWAYS_OFF) would run turn_off_action, and transmit, at every boot.
+    restore_mode: DISABLED
 
     turn_on_action:
       - script.execute:
@@ -597,17 +594,16 @@ select:
                 level: WARN
                 format: "Cannot set fan: fireplace broadcasts unavailable"
 
+number:
   - platform: template
-    name: "Flame Level Control"
+    name: "Flame"
     id: rc400_flame_control
     icon: mdi:fire
+    min_value: 1
+    max_value: 5
+    step: 1
+    mode: slider
     optimistic: false
-    options:
-      - "Level 1"
-      - "Level 2"
-      - "Level 3"
-      - "Level 4"
-      - "Level 5"
 
     set_action:
       - if:
@@ -620,19 +616,12 @@ select:
             - script.execute:
                 id: rc400_send_command
                 command: 0x0A
-                value: !lambda |-
-                  if (x == "Level 1") return 1;
-                  if (x == "Level 2") return 2;
-                  if (x == "Level 3") return 3;
-                  if (x == "Level 4") return 4;
-                  if (x == "Level 5") return 5;
-                  return -1;
+                value: !lambda 'return static_cast<int>(x);'
           else:
             - logger.log:
                 level: WARN
                 format: "Cannot set flame: fireplace is off or status unavailable"
 
-number:
   - platform: template
     name: "Fireplace Timer"
     id: rc400_timer_control
